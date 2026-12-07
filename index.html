@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Forward Checker – check WhatsApp forwards for warning signs before you share them.">
+  <title>Forward Checker – Stop fake forwards</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <!-- ===== Header ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🛡️</div>
+      <div>
+        <h1 data-i18n="appName">Forward Checker</h1>
+        <p data-i18n="tagline">Check WhatsApp forwards before you share</p>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="sr-only" for="langSelect">Language</label>
+      <select id="langSelect" class="select">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ta">தமிழ்</option>
+      </select>
+      <button id="elderBtn" class="pill-toggle" aria-pressed="false">👵 <span data-i18n="elder">Elder mode</span></button>
+      <button id="themeBtn" class="icon-btn" aria-label="Toggle dark mode">🌙</button>
+    </div>
+  </header>
+
+  <!-- ===== Tabs ===== -->
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="check">🔍 <span data-i18n="tabCheck">Check</span></button>
+    <button class="tab-btn" data-tab="quiz">🎮 <span data-i18n="tabQuiz">Practice</span></button>
+    <button class="tab-btn" data-tab="history">🕘 <span data-i18n="tabHistory">History</span></button>
+    <button class="tab-btn" data-tab="learn">📚 <span data-i18n="tabLearn">Learn</span></button>
+    <span class="tab-indicator"></span>
+  </nav>
+
+  <main>
+    <!-- ===== CHECK TAB ===== -->
+    <section id="tab-check" class="tab-panel active">
+      <div class="stats">
+        <div class="stat"><span class="stat-num" id="statChecked">0</span><span data-i18n="statChecked">Messages checked</span></div>
+        <div class="stat"><span class="stat-num red" id="statCaught">0</span><span data-i18n="statCaught">Fakes caught</span></div>
+        <div class="stat"><span class="stat-num green" id="statHelpful">–</span><span data-i18n="statHelpful">Found helpful</span></div>
+      </div>
+
+      <div class="card input-card">
+        <div class="textarea-wrap">
+          <textarea id="msgInput" rows="6" data-i18n-ph="placeholder" placeholder="Paste the WhatsApp message here…"></textarea>
+          <span class="char-count" id="charCount">0</span>
+        </div>
+        <div class="input-actions">
+          <div class="left-actions">
+            <button class="btn ghost" id="pasteBtn">📋 <span data-i18n="paste">Paste</span></button>
+            <button class="btn ghost" id="micBtn">🎤 <span data-i18n="speak">Speak</span></button>
+            <button class="btn ghost" id="clearBtn">🧹 <span data-i18n="clear">Clear</span></button>
+          </div>
+          <button class="btn primary big" id="checkBtn">🛡️ <span data-i18n="check">Check this message</span></button>
+        </div>
+        <div class="examples">
+          <span data-i18n="tryExample">Try an example:</span>
+          <div id="exampleChips" class="chips"></div>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div id="result" class="card result hidden" aria-live="polite">
+        <div class="result-top">
+          <div class="gauge">
+            <svg viewBox="0 0 120 120">
+              <circle class="g-bg" cx="60" cy="60" r="52"></circle>
+              <circle class="g-fg" id="gaugeArc" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div class="g-text"><span id="scoreNum">0</span><small data-i18n="risk">risk</small></div>
+          </div>
+          <div class="verdict">
+            <span class="badge" id="verdictBadge"></span>
+            <h2 id="verdictTitle"></h2>
+            <p id="verdictMsg"></p>
+            <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div>
+            <h3 data-i18n="reasons">Why we think so</h3>
+            <ul id="reasonList" class="reasons"></ul>
+          </div>
+          <div>
+            <h3 data-i18n="highlighted">Suspicious words highlighted</h3>
+            <div class="phone">
+              <div class="phone-head"><span class="avatar">👨‍👩‍👧</span> Family Group</div>
+              <div class="bubble" id="highlighted"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="todo">
+          <h3 data-i18n="whatToDo">What should you do?</h3>
+          <ol id="todoList"></ol>
+        </div>
+
+        <div class="action-row">
+          <button class="btn soft" id="speakBtn">🔊 <span data-i18n="readAloud">Read aloud</span></button>
+          <button class="btn soft" id="copyReplyBtn">📝 <span data-i18n="copyReply">Copy reply for family</span></button>
+          <a class="btn whatsapp" id="shareReplyBtn" target="_blank" rel="noopener">💬 <span data-i18n="shareReply">Send reply on WhatsApp</span></a>
+          <button class="btn soft" id="verifyBtn">🔎 <span data-i18n="verify">Verify on fact-check sites</span></button>
+        </div>
+        <div id="verifyLinks" class="verify-links hidden"></div>
+
+        <div class="feedback">
+          <span data-i18n="helpful">Was this helpful?</span>
+          <button class="fb-btn" data-fb="yes" aria-label="Yes">👍</button>
+          <button class="fb-btn" data-fb="no" aria-label="No">👎</button>
+        </div>
+        <p class="disclaimer" data-i18n="disclaimer"></p>
+      </div>
+    </section>
+
+    <!-- ===== QUIZ TAB ===== -->
+    <section id="tab-quiz" class="tab-panel">
+      <div class="card quiz-card">
+        <h2 data-i18n="quizTitle">Real or Fake? Practice game</h2>
+        <div id="quizBody"></div>
+      </div>
+    </section>
+
+    <!-- ===== HISTORY TAB ===== -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="row-between">
+          <h2 data-i18n="historyTitle">Your recent checks</h2>
+          <button class="btn ghost" id="clearHistoryBtn">🗑️ <span data-i18n="clearHistory">Clear history</span></button>
+        </div>
+        <ul id="historyList" class="history"></ul>
+      </div>
+    </section>
+
+    <!-- ===== LEARN TAB ===== -->
+    <section id="tab-learn" class="tab-panel">
+      <div class="card">
+        <h2 data-i18n="learnTitle">P.A.U.S.E. before you forward</h2>
+        <div class="pause-grid">
+          <div class="pause"><b>P</b><h4>Pause</h4><p>Don't share in a hurry. Fake messages want you to act fast.</p></div>
+          <div class="pause"><b>A</b><h4>Ask</h4><p>Who wrote this first? Where is the proof?</p></div>
+          <div class="pause"><b>U</b><h4>Use fact-checkers</h4><p>PIB Fact Check, Alt News, BOOM, Factly.</p></div>
+          <div class="pause"><b>S</b><h4>Search</h4><p>If it is big news, trusted news sites will have it too.</p></div>
+          <div class="pause"><b>E</b><h4>Examine links</h4><p>Short or strange links? Don't click. Never share OTP.</p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="dtTitle">Our Design Thinking journey</h2>
+        <div class="timeline">
+          <div class="step"><span class="dot">1</span><div><h4>💗 Empathize</h4><p>We spoke to parents and grandparents. They trust family groups, find it hard to tell real from fake, and feel embarrassed when corrected in public.</p></div></div>
+          <div class="step"><span class="dot">2</span><div><h4>🎯 Define</h4><p><i>"Elderly WhatsApp users need a simple, friendly way to check a forward before sharing it, because they trust messages from family and can't easily spot warning signs."</i></p></div></div>
+          <div class="step"><span class="dot">3</span><div><h4>💡 Ideate</h4><p>Ideas: AI detector, fact-check bot, awareness posters, warning-sign checker. We chose a <b>warning-sign checker</b> – simple, explainable, works offline, and teaches users <i>why</i>.</p></div></div>
+          <div class="step"><span class="dot">4</span><div><h4>🛠️ Prototype</h4><p>This web app: big buttons, Elder mode, voice input, read aloud, Hindi &amp; Tamil, and a polite reply for the family group.</p></div></div>
+          <div class="step"><span class="dot">5</span><div><h4>🧪 Test</h4><p>Users try the app and press 👍 / 👎. The dashboard below collects the results for our report.</p></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <h2 data-i18n="testTitle">Testing dashboard</h2>
+          <button class="btn soft" id="exportBtn">⬇️ <span data-i18n="exportCsv">Export test data (CSV)</span></button>
+        </div>
+        <div class="dash" id="dash"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Made with 💚 as a Design Thinking project · Forward Checker works fully offline · Cyber fraud helpline: <b>1930</b></footer>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <!-- Welcome modal -->
+  <div id="welcome" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-logo">🛡️</div>
+      <h2 data-i18n="welcomeTitle">Welcome</h2>
+      <ol class="welcome-steps">
+        <li><span>📋</span><span data-i18n="welcome1"></span></li>
+        <li><span>🔍</span><span data-i18n="welcome2"></span></li>
+        <li><span>💬</span><span data-i18n="welcome3"></span></li>
+      </ol>
+      <button class="btn primary big" id="welcomeBtn" data-i18n="gotIt">Let's start</button>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
